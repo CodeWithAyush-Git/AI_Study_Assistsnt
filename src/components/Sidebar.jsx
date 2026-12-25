@@ -21,7 +21,7 @@ const menuItems = [
   { name: "Settings", path: "/settings", icon: Settings }
 ];
 
-function Sidebar() {
+function Sidebar({ onNavigate }) {
   let profile = { name: "Student" };
   try {
     profile = JSON.parse(localStorage.getItem("study-profile")) || profile;
@@ -41,7 +41,7 @@ function Sidebar() {
 
       <p className="menu-label">MAIN MENU</p>
 
-      <nav className="sidebar-nav">
+      <nav className="sidebar-nav" id="primary-navigation" aria-label="Main navigation">
         {menuItems.map((item) => {
           const Icon = item.icon;
 
@@ -50,6 +50,7 @@ function Sidebar() {
               key={item.path}
               to={item.path}
               end={item.path === "/"}
+              onClick={onNavigate}
               className={({ isActive }) =>
                 `nav-item ${isActive ? "active" : ""}`
               }

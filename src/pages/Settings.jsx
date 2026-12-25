@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Save } from "lucide-react";
+import { Download, Save, Upload } from "lucide-react";
+import { createStudyBackup, restoreStudyBackup } from "../utils/studyBackup";
 
 function Settings() {
   const [profile, setProfile] = useState(() => {
@@ -15,6 +16,7 @@ function Settings() {
   const [provider, setProvider] = useState(() => localStorage.getItem("ai-provider") || "demo");
   const [apiKey, setApiKey] = useState(() => localStorage.getItem("ai-api-key") || "");
   const [avatar, setAvatar] = useState(() => profile.avatar || "");
+  const [backupStatus, setBackupStatus] = useState(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -43,6 +45,53 @@ function Settings() {
     const reader = new FileReader();
     reader.onload = () => setAvatar(String(reader.result));
     reader.readAsDataURL(file);
+  }
+
+  function exportBackup() {
+    try {
+      const backup = createStudyBackup();
+      const blob = new Blob([JSON.stringify(backup, null, 2)], {
+        type: "application/json"
+      });
+      const objectUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = `studyspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
+      setBackupStatus({ type: "success", message: "Backup downloaded." });
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      setBackupStatus({ type: "error", message: `Backup export failed: ${error.message}` });
+    }
+  }
+
+  async function importBackup(event) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (file.size > 10 * 1024 * 1024) {
+      setBackupStatus({ type: "error", message: "Backup file must be smaller than 10 MB." });
+      input.value = "";
+      return;
+    }
+
+    try {
+      restoreStudyBackup(await file.text());
+      setBackupStatus({
+        type: "success",
+        message: "Backup restored. Reload the app to apply your saved data.",
+        reload: true
+      });
+    } catch (error) {
+      if (!(error instanceof Error)) throw error;
+      setBackupStatus({ type: "error", message: error.message });
+    } finally {
+      input.value = "";
+    }
   }
 
   return (
@@ -97,6 +146,34 @@ function Settings() {
             </label>
           )}
           {provider !== "demo" && <p className="api-warning">Demo-only storage: use a backend in production; browser API keys can be exposed.</p>}
+        </section>
+        <section className="content-card backup-card">
+          <h2>Study data backup</h2>
+          <p>Save or restore your notes, flashcards, tasks, quiz history, and study progress. Login details and AI API keys are never included.</p>
+          <div className="backup-actions">
+            <button className="primary-btn" type="button" onClick={exportBackup}>
+              <Download size={17} /> Export backup
+            </button>
+            <label className="primary-btn backup-import-btn">
+              <Upload size={17} /> Import backup
+              <input
+                type="file"
+                accept="application/json,.json"
+                onChange={importBackup}
+                aria-label="Import StudySpace backup file"
+              />
+            </label>
+          </div>
+          {backupStatus && (
+            <div className={`backup-status ${backupStatus.type}`} role="status" aria-live="polite">
+              <p>{backupStatus.message}</p>
+              {backupStatus.reload && (
+                <button type="button" onClick={() => window.location.reload()}>
+                  Reload now
+                </button>
+              )}
+            </div>
+          )}
         </section>
         <button className="primary-btn settings-save" type="submit"><Save size={17} /> {saved ? "Saved!" : "Save Settings"}</button>
       </form>

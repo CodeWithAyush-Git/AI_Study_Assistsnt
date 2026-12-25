@@ -14,3 +14,11 @@ The React Compiler is not enabled on this template because of its impact on dev 
 ## Expanding the Oxlint configuration
 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+
+## StudySpace features
+
+- Responsive layouts and navigation for phone, tablet, and desktop screens.
+- Study streaks and achievement badges on the dashboard. Completing a quiz or studying for at least one minute records a study day.
+- Export and restore notes, flashcards, tasks, quiz history, and progress from **Settings > Study data backup**. Reload the app after importing a backup.
+
+Backup files do not include account credentials or AI provider API keys. They do contain personal study data, so keep downloaded files private.

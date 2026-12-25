@@ -48,11 +48,15 @@ function App() {
       )}
 
       <div className={menuOpen ? "sidebar-wrapper open" : "sidebar-wrapper"}>
-        <Sidebar />
+        <Sidebar onNavigate={() => setMenuOpen(false)} />
       </div>
 
       <main className="main-content">
-        <Navbar onMenuClick={() => setMenuOpen(!menuOpen)} onLogout={logout} />
+        <Navbar
+          menuOpen={menuOpen}
+          onMenuClick={() => setMenuOpen(!menuOpen)}
+          onLogout={logout}
+        />
 
         <div className="page-container" onClick={() => menuOpen && setMenuOpen(false)}>
           <Routes>

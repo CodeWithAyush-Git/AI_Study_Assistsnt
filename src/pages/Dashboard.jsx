@@ -10,10 +10,12 @@ import {
   Play,
   Brain,
   Pause,
-  TimerReset
+  TimerReset,
+  Award
 } from "lucide-react";
 
 import StatCard from "../components/StatCard";
+import { recordStudyActivity } from "../utils/studyActivity";
 
 function Dashboard() {
   const readJson = (key, fallback) => {
@@ -33,6 +35,7 @@ function Dashboard() {
   const [timerRunning, setTimerRunning] = useState(false);
   const [seconds, setSeconds] = useState(() => Number(localStorage.getItem("today-study-seconds") || 0));
   const [quizHistory, setQuizHistory] = useState(() => readJson("quiz-history", []));
+  const [activityDates, setActivityDates] = useState(() => readJson("study-activity-dates", []));
 
   useEffect(() => {
     function refreshDashboard() {
@@ -43,6 +46,7 @@ function Dashboard() {
       setQuizScore(Number(localStorage.getItem("latest-quiz-score") || 0));
       setStudyMinutes(Number(localStorage.getItem("today-study-minutes") || 0));
       setQuizHistory(readJson("quiz-history", []));
+      setActivityDates(readJson("study-activity-dates", []));
     }
 
     refreshDashboard();
@@ -61,6 +65,10 @@ function Dashboard() {
         const next = value + 1;
         localStorage.setItem("today-study-seconds", String(next));
         if (next % 60 === 0) {
+          const activityDate = recordStudyActivity();
+          setActivityDates((dates) =>
+            dates.includes(activityDate) ? dates : [...dates, activityDate]
+          );
           setStudyMinutes((minutes) => {
             const nextMinutes = minutes + 1;
             localStorage.setItem("today-study-minutes", String(nextMinutes));
@@ -93,19 +101,51 @@ function Dashboard() {
     .sort((a, b) => b[1] - a[1])
     .slice(0, 4);
 
+  const today = new Date().toISOString().slice(0, 10);
   const uniqueStudyDates = new Set([
+    ...activityDates,
     ...quizHistory.map((item) => item.date),
-    ...(studyMinutes > 0 ? [new Date().toISOString().slice(0, 10)] : [])
+    ...(studyMinutes > 0 ? [today] : [])
   ]);
+  const cursor = new Date(`${today}T00:00:00.000Z`);
   let studyStreak = 0;
-  const cursor = new Date();
-  if (!uniqueStudyDates.has(cursor.toISOString().slice(0, 10))) {
-    cursor.setDate(cursor.getDate() - 1);
+  if (!uniqueStudyDates.has(today)) {
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
   while (uniqueStudyDates.has(cursor.toISOString().slice(0, 10))) {
     studyStreak += 1;
-    cursor.setDate(cursor.getDate() - 1);
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
   }
+  const bestQuizScore = Math.max(
+    quizScore,
+    ...quizHistory.map((item) => Number(item.score) || 0)
+  );
+  const achievements = [
+    {
+      title: "First Steps",
+      description: "Complete a study session or quiz.",
+      progress: uniqueStudyDates.size ? 100 : 0,
+      unlocked: uniqueStudyDates.size > 0
+    },
+    {
+      title: "3-Day Streak",
+      description: "Study three days in a row.",
+      progress: Math.min(Math.round((studyStreak / 3) * 100), 100),
+      unlocked: studyStreak >= 3
+    },
+    {
+      title: "Week Warrior",
+      description: "Keep a seven-day study streak.",
+      progress: Math.min(Math.round((studyStreak / 7) * 100), 100),
+      unlocked: studyStreak >= 7
+    },
+    {
+      title: "Quiz Star",
+      description: "Score 80% or higher on a quiz.",
+      progress: Math.min(Math.round((bestQuizScore / 80) * 100), 100),
+      unlocked: bestQuizScore >= 80
+    }
+  ];
 
   const weeklyData = Array.from({ length: 7 }, (_, index) => {
     const date = new Date();
@@ -240,6 +280,45 @@ function Dashboard() {
           )}
         </section>
       </div>
+
+      <section className="content-card achievements-card">
+        <div className="section-heading">
+          <div>
+            <h2>Achievements</h2>
+            <p>Earn badges as you build consistent study habits.</p>
+          </div>
+          <strong className="analytics-value">
+            {achievements.filter((achievement) => achievement.unlocked).length} / {achievements.length} unlocked
+          </strong>
+        </div>
+        <div className="achievements-grid">
+          {achievements.map((achievement) => (
+            <div
+              className={`achievement-item ${achievement.unlocked ? "unlocked" : ""}`}
+              key={achievement.title}
+            >
+              <div className="achievement-icon"><Award size={18} /></div>
+              <div className="achievement-copy">
+                <strong>{achievement.title}</strong>
+                <span>{achievement.description}</span>
+              </div>
+              <div
+                className="achievement-progress"
+                role="progressbar"
+                aria-label={`${achievement.title} progress`}
+                aria-valuenow={achievement.progress}
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <div style={{ width: `${achievement.progress}%` }} />
+              </div>
+              <span className="achievement-status">
+                {achievement.unlocked ? "Unlocked" : `${achievement.progress}%`}
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <div className="dashboard-grid">
 

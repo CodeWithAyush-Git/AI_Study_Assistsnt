@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, Bell, Menu, Moon, Sun, LogOut } from "lucide-react";
 
-function Navbar({ onMenuClick, onLogout }) {
+function Navbar({ menuOpen, onMenuClick, onLogout }) {
   const [query, setQuery] = useState("");
   const [theme, setTheme] = useState(() => localStorage.getItem("study-theme") || "light");
   const navigate = useNavigate();
@@ -30,7 +30,14 @@ function Navbar({ onMenuClick, onLogout }) {
 
   return (
     <header className="navbar">
-      <button className="mobile-menu" onClick={onMenuClick}>
+      <button
+        type="button"
+        className="mobile-menu"
+        onClick={onMenuClick}
+        aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+        aria-expanded={menuOpen}
+        aria-controls="primary-navigation"
+      >
         <Menu size={22} />
       </button>
 

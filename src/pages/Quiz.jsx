@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, RotateCcw, Trophy, XCircle } from "lucide-react";
+import { recordStudyActivity } from "../utils/studyActivity";
 
 const questions = [
   {
@@ -44,6 +45,7 @@ function Quiz() {
   useEffect(() => {
     if (finished) {
       const percentage = Math.round((score / questions.length) * 100);
+      recordStudyActivity();
       localStorage.setItem("latest-quiz-score", String(percentage));
       const history = (() => {
         try {

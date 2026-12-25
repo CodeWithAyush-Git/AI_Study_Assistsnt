@@ -10,6 +10,7 @@
 
 .app-layout {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
 }
 
@@ -21,15 +22,20 @@
 .sidebar {
   width: 255px;
   height: 100vh;
+  height: 100dvh;
   position: fixed;
   left: 0;
   top: 0;
   background: white;
   border-right: 1px solid var(--border);
   padding: 27px 18px;
+  padding-top: max(27px, env(safe-area-inset-top));
+  padding-bottom: max(27px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   z-index: 20;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .brand {
@@ -76,6 +82,7 @@
   align-items: center;
   gap: 13px;
   padding: 13px 12px;
+  min-height: 44px;
   border-radius: 10px;
   color: #77798e;
   font-size: 13px;
@@ -1057,6 +1064,61 @@
   min-height: 210px;
 }
 
+.backup-card > p {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.backup-import-btn {
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.backup-import-btn input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.backup-import-btn:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.backup-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.backup-status.error {
+  color: #d85e70;
+}
+
+.backup-status.success {
+  color: #25845c;
+}
+
+.backup-status button {
+  border: none;
+  background: none;
+  color: var(--primary);
+  font-weight: 700;
+}
+
 .theme-options {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1128,6 +1190,82 @@
   grid-template-columns: 1.35fr 1fr;
   gap: 18px;
   margin-bottom: 22px;
+}
+
+.achievements-card {
+  margin-bottom: 22px;
+}
+
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.achievement-item {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px 10px;
+  min-width: 0;
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: #fbfaff;
+}
+
+.achievement-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.achievement-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.achievement-copy strong {
+  font-size: 11px;
+}
+
+.achievement-copy span {
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+.achievement-progress {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 8px;
+  background: #eeecf5;
+  overflow: hidden;
+}
+
+.achievement-progress > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width .25s;
+}
+
+.achievement-status {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 9px;
+  text-align: right;
+}
+
+.achievement-item.unlocked .achievement-status {
+  color: #36ad76;
+  font-weight: 700;
 }
 
 .analytics-value {
@@ -1240,9 +1378,10 @@
 
 .auth-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: 20px;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
   background:
     radial-gradient(circle at top left, #eeeaff 0, transparent 35%),
     #f6f7fb;
@@ -1420,7 +1559,8 @@
 :root[data-theme="dark"] .auth-card,
 :root[data-theme="dark"] .auth-input,
 :root[data-theme="dark"] .ai-settings select,
-:root[data-theme="dark"] .chart-bar-track {
+:root[data-theme="dark"] .chart-bar-track,
+:root[data-theme="dark"] .achievement-item {
   background: #202332;
   border-color: #34384d;
   color: #edf0f7;
@@ -1455,6 +1595,10 @@
     grid-template-columns: 1fr;
   }
 
+  .achievements-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .planner-form .primary-btn {
     width: fit-content;
   }
@@ -1464,14 +1608,18 @@
   .sidebar-wrapper {
     position: fixed;
     top: 0;
-    left: -260px;
+    left: 0;
     height: 100vh;
+    height: 100dvh;
     z-index: 40;
-    transition: left .25s;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform .25s ease, visibility .25s;
   }
 
   .sidebar-wrapper.open {
-    left: 0;
+    transform: translateX(0);
+    visibility: visible;
   }
 
   .mobile-overlay {
@@ -1483,19 +1631,31 @@
   }
 
   .mobile-menu {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
   }
 
   .navbar {
     padding: 0 15px;
-    height: 65px;
+    padding-top: env(safe-area-inset-top);
+    height: calc(65px + env(safe-area-inset-top));
     gap: 12px;
   }
 
   .navbar .search-box {
     width: auto;
+    min-width: 0;
     flex: 1;
     padding: 9px;
+  }
+
+  .search-box input {
+    min-width: 0;
   }
 
   .navbar .search-box span,
@@ -1508,7 +1668,26 @@
   }
 
   .page-container {
-    padding: 23px 15px;
+    padding: 23px 15px calc(23px + env(safe-area-inset-bottom));
+  }
+
+  .content-card,
+  .stat-card {
+    padding: 16px;
+  }
+
+  .search-box input,
+  .chat-input input,
+  .note-form input,
+  .note-form textarea,
+  .flashcard-form input,
+  .flashcard-form textarea,
+  .planner-form input,
+  .planner-form select,
+  .settings-grid input,
+  .ai-settings select,
+  .auth-input input {
+    font-size: 16px;
   }
 
   .welcome-section {
@@ -1585,10 +1764,18 @@
   .planner-summary {
     grid-template-columns: repeat(3, 1fr);
   }
+
+  .footer {
+    padding-bottom: calc(15px + env(safe-area-inset-bottom));
+  }
 }
 
 @media (max-width: 380px) {
   .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .achievements-grid {
     grid-template-columns: 1fr;
   }
 }
